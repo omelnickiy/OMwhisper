@@ -44,6 +44,11 @@ enum Prefs {
         set { UserDefaults.standard.set(newValue, forKey: "lang") }
     }
     static var hotKey: HotKey { hotKeys.first { $0.id == hotKeyId } ?? hotKeys[0] }
+    /// автозапуск уже включали один раз (дальше решает пункт меню «Запускать при входе»)
+    static var loginItemSetUp: Bool {
+        get { UserDefaults.standard.bool(forKey: "loginItemSetUp") }
+        set { UserDefaults.standard.set(newValue, forKey: "loginItemSetUp") }
+    }
 }
 
 // MARK: - Микрофон → 16 кГц моно
@@ -362,6 +367,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         statusItem.menu = menu
         setIcon()
+        enableLoginItemOnce()
 
         recorder.onLevel = { [weak self] l in
             guard let self, self.phase == .recording else { return }
@@ -603,7 +609,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
     }
 
+    /// Автозапуск при входе включён по умолчанию: при первом запуске приложение само добавляет себя
+    /// в «Объекты входа». Если потом выключить его в меню, повторно не включается.
+    private func enableLoginItemOnce() {
+        guard !Prefs.loginItemSetUp else { return }
+        do {
+            if SMAppService.mainApp.status != .enabled { try SMAppService.mainApp.register() }
+            Prefs.loginItemSetUp = true
+        } catch {
+            NSLog("OMwhisper: login item: \(error.localizedDescription)")
+        }
+    }
+
     @objc private func toggleLogin() {
+        Prefs.loginItemSetUp = true
         do {
             if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
         } catch {
