@@ -43,6 +43,9 @@ fi
 rustc --version >/dev/null 2>&1 || { rustup toolchain install stable --profile minimal && rustup default stable; }
 
 cd $P/cli
+# В движок попадают пути к исходникам (для сообщений об ошибках). Заменяем их нейтральными,
+# чтобы в собранной программе не было имени пользователя и структуры папок.
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=~"$'\x1f'"--remap-path-prefix=$P=omwhisper"
 cargo build --release --offline
 mkdir -p $P/bin
 cp target/release/tinyasr $P/bin/tinyasr
