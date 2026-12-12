@@ -119,7 +119,7 @@ func transcribe(_ samples: [Float], lang: String, done: @escaping (Result<String
     DispatchQueue.global(qos: .userInitiated).async {
         let p = Process()
         p.executableURL = tinyasrURL
-        p.arguments = ["--models", modelsPath, "--no-para", "-l", lang, "-"]
+        p.arguments = ["--models", modelsPath, "-l", lang, "-"]
         let inPipe = Pipe(), outPipe = Pipe(), errPipe = Pipe()
         p.standardInput = inPipe
         p.standardOutput = outPipe
@@ -136,9 +136,13 @@ func transcribe(_ samples: [Float], lang: String, done: @escaping (Result<String
         let out = outPipe.fileHandleForReading.readDataToEndOfFile()
         let err = errPipe.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
+        // tinypar делит длинный текст (>300 знаков) на абзацы пустой строкой: абзацы сохраняем,
+        // переносы внутри абзаца склеиваем
         let text = String(decoding: out, as: UTF8.self)
-            .components(separatedBy: .newlines).joined(separator: " ")
-            .trimmingCharacters(in: .whitespaces)
+            .components(separatedBy: "\n\n")
+            .map { $0.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n\n")
         DispatchQueue.main.async {
             if p.terminationStatus == 0 {
                 done(.success(text))

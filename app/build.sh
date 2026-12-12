@@ -18,7 +18,7 @@ rm -rf $APP
 mkdir -p $APP/Contents/MacOS $APP/Contents/Resources/models
 swiftc -swift-version 5 -O -target arm64-apple-macos14.0 -o $APP/Contents/MacOS/OMwhisper $D/main.swift
 cp $P/bin/tinyasr $APP/Contents/MacOS/tinyasr
-cp $P/models/en-ru-uk.tzf $P/models/silero_vad.onnx $APP/Contents/Resources/models/
+cp $P/models/en-ru-uk.tzf $P/models/silero_vad.onnx $P/models/tinypar.tpar $APP/Contents/Resources/models/
 cp $D/Info.plist $APP/Contents/Info.plist
 KC=omwhisper-signing.keychain
 SIGN=(--sign -)
